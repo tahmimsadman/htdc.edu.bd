@@ -1,0 +1,102 @@
+name: Optimize local college images
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/optimize-images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: optimize-college-images
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install image optimizer
+        run: npm install --prefix /tmp/image-tools sharp@0.33.5
+
+      - name: Download and convert the existing public college images
+        run: |
+          mkdir -p assets/images
+          NODE_PATH=/tmp/image-tools/node_modules node <<'NODE'
+          const fs = require('node:fs');
+          const sharp = require('sharp');
+
+          const sources = [
+            {
+              url: 'https://htdc.edu.bd/storage/galleries/l08EWQ9IhcnBtc7nXdg27Gy36vafsg9vzfzqFrZR.jpg',
+              file: 'assets/images/htdc-campus-hero.webp',
+              width: 1600
+            },
+            {
+              url: 'https://htdc.edu.bd/storage/images/founder/tPLsjD6Cp1bBmVEay2wqKlNcV56QzWSFGLJTngHS.png',
+              file: 'assets/images/founder.webp',
+              width: 320,
+              height: 360
+            },
+            {
+              url: 'https://htdc.edu.bd/storage/images/principal/YBTwhrVJJzSPCiQ54aGpL6qoaFw9UQz7xFYpO2w5.jpg',
+              file: 'assets/images/principal.webp',
+              width: 320,
+              height: 360
+            }
+          ];
+
+          (async () => {
+            for (const source of sources) {
+              const response = await fetch(source.url, {
+                headers: { 'User-Agent': 'HTDC-independent-project-image-optimizer/1.0' }
+              });
+              if (!response.ok) {
+                throw new Error('Image download failed (' + response.status + '): ' + source.url);
+              }
+              const input = Buffer.from(await response.arrayBuffer());
+              if (!response.headers.get('content-type')?.startsWith('image/')) {
+                throw new Error('Unexpected content type for ' + source.url);
+              }
+              let pipeline = sharp(input).resize({
+                width: source.width,
+                height: source.height,
+                fit: source.height ? 'inside' : 'inside',
+                withoutEnlargement: true
+              });
+              const output = await pipeline.webp({ quality: 82, effort: 5 }).toBuffer();
+              fs.writeFileSync(source.file, output);
+              console.log(source.file + ': ' + input.length + ' -> ' + output.length + ' bytes');
+            }
+          })().catch((error) => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Commit optimized image assets when they change
+        run: |
+          git add assets/images/*.webp
+          if git diff --cached --quiet; then
+            echo "Optimized image assets are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add optimized WebP campus and leadership images [skip ci]"
+          git push origin HEAD:main
