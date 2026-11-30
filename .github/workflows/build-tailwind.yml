@@ -1,0 +1,55 @@
+name: Build production Tailwind CSS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "tailwind.config.cjs"
+      - "src/tailwind.css"
+      - ".github/workflows/build-tailwind.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tailwind-production-build
+  cancel-in-progress: false
+
+jobs:
+  build-css:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install Tailwind CSS compiler
+        run: npm install --global tailwindcss@3.4.17
+
+      - name: Compile production utility CSS
+        run: |
+          mkdir -p assets
+          tailwindcss -c tailwind.config.cjs -i src/tailwind.css -o assets/tailwind.min.css --minify
+
+      - name: Commit compiled CSS when it changes
+        run: |
+          git add assets/tailwind.min.css
+          if git diff --cached --quiet; then
+            echo "Compiled CSS is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build production Tailwind CSS [skip ci]"
+          git push origin HEAD:main
