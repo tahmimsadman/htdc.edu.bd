@@ -34,3 +34,61 @@ jobs:
 
       - name: Audit the live GitHub Pages website
         run: lhci autorun
+
+      - name: Print Lighthouse scores and Core Web Vitals
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const directory = '.lighthouseci';
+          if (!fs.existsSync(directory)) {
+            console.log('No Lighthouse report directory was created.');
+            process.exit(0);
+          }
+          const reports = fs.readdirSync(directory).filter((file) => /^lhr-.*\.json$/.test(file));
+          if (!reports.length) {
+            console.log('No Lighthouse JSON reports found.');
+            console.log(fs.readdirSync(directory).join('\n'));
+            process.exit(0);
+          }
+          const categories = [
+            ['performance', 'Performance'],
+            ['accessibility', 'Accessibility'],
+            ['best-practices', 'Best Practices'],
+            ['seo', 'SEO'],
+          ];
+          const metrics = [
+            'first-contentful-paint',
+            'largest-contentful-paint',
+            'speed-index',
+            'total-blocking-time',
+            'cumulative-layout-shift',
+          ];
+          for (const file of reports) {
+            const report = JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8'));
+            console.log('--- ' + file + ' ---');
+            for (const [key, label] of categories) {
+              const score = report.categories?.[key]?.score;
+              console.log(label + ': ' + (Number.isFinite(score) ? Math.round(score * 100) : 'n/a') + '/100');
+            }
+            for (const key of metrics) {
+              const audit = report.audits?.[key];
+              if (Number.isFinite(audit?.numericValue)) {
+                const value = key === 'cumulative-layout-shift'
+                  ? audit.numericValue.toFixed(3)
+                  : Math.round(audit.numericValue) + ' ms';
+                console.log(audit.title + ': ' + value);
+              }
+            }
+          }
+          NODE
+
+      - name: Archive Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: lighthouse-reports-${{ github.run_number }}
+          path: .lighthouseci/
+          if-no-files-found: warn
+          retention-days: 14
