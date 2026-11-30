@@ -22,7 +22,7 @@ Always verify current admission rules, schedules, notices, fees, and contact det
 - Static HTML, CSS, and JavaScript
 - Hosted on GitHub Pages
 - Sitemap: https://tahmimsadman.github.io/htdc.edu.bd/sitemap.xml
-- Robots policy: https://tahmimsadman.github.io/htdc.edu.bd/robots.txt
+- No custom `robots.txt` is needed for this public one-page project. GitHub Pages serves the project under a subpath, while search engines recognize `robots.txt` only at the host root.
 
 The notice cards are a manually refreshed snapshot, not a live feed. Last checked: 30 November 2026.
 
