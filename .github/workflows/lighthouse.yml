@@ -81,6 +81,27 @@ jobs:
                 console.log(audit.title + ': ' + value);
               }
             }
+            const opportunities = Object.values(report.audits || {})
+              .filter((audit) =>
+                audit.score !== null &&
+                audit.score < 1 &&
+                (audit.details?.overallSavingsMs > 100 || audit.details?.overallSavingsBytes > 100000)
+              )
+              .sort((a, b) =>
+                (b.details?.overallSavingsMs || 0) - (a.details?.overallSavingsMs || 0)
+              )
+              .slice(0, 8);
+            if (opportunities.length) {
+              console.log('Top performance opportunities:');
+              for (const audit of opportunities) {
+                console.log(
+                  '- ' + audit.title +
+                  (audit.displayValue ? ' — ' + audit.displayValue : '') +
+                  (audit.details?.overallSavingsMs ? ' — potential savings ' + Math.round(audit.details.overallSavingsMs) + ' ms' : '') +
+                  (audit.details?.overallSavingsBytes ? ' — potential savings ' + Math.round(audit.details.overallSavingsBytes / 1024) + ' KiB' : '')
+                );
+              }
+            }
           }
           NODE
 
@@ -91,4 +112,5 @@ jobs:
           name: lighthouse-reports-${{ github.run_number }}
           path: .lighthouseci/
           if-no-files-found: warn
+          include-hidden-files: true
           retention-days: 14
