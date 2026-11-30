@@ -2,7 +2,7 @@
 
 Live website: https://tahmimsadman.github.io/htdc.edu.bd/
 
-This is an independent student-designed information website created by Tahmim Sadman. It is **not** the official website of Hazera-Taju Degree College and is not operated, endorsed, or maintained by the college.
+This is an independent educational and portfolio project created by Tahmim Sadman. It is **not associated with, and is not the official website of, Hazera-Taju Degree College**. It is not operated, endorsed, or maintained by the college.
 
 ## What it contains
 - Bilingual English/Bangla information about HSC, Honours, and Degree programs
