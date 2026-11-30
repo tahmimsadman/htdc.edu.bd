@@ -26,6 +26,15 @@ Always verify current admission rules, schedules, notices, fees, and contact det
 
 The notice cards are a manually refreshed snapshot, not a live feed. Last checked: 30 November 2026.
 
+## Automated quality checks
+
+GitHub Actions runs Lighthouse CI on every push to `main), on demand, and weekly. It audits the live GitHub Pages URL for performance, accessibility, best practices, and SEO. Reports are uploaded to Lighthouse CI temporary public storage. Initial thresholds are warnings only so an unstable score does not block publishing.
+
+- Workflow: `.github/workflows/lighthouse.yml`
+- Configuration: `.lighthouserc.json`
+
+
+
 ## Creator
 Tahmim Sadman — Website Design & Development  
 Contributor: Taskin Apnan
