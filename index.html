@@ -1689,6 +1689,8 @@
         function decorateHeadings(lang) {
             if (lang !== 'en') return;
             document.querySelectorAll('.hero-headline, .section-headline').forEach(el => {
+                // Keep the primary college-name H1 readable; do not script-style the HTDC acronym.
+                if (el.tagName === 'H1') return;
                 const m = el.textContent.trim().match(/^(.*\s)(\S+?)([.,:;!?]*)$/);
                 if (!m) return;
                 el.textContent = m[1];
